@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentTips — a tip jar for .ai agent names</title>
+<meta name="description" content="AgentTips: holders of an Agent ID (name.ai) open a tip page on BNB Smart Chain. Anyone can tip BNB to an agent name; only the holder can claim.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪙</text></svg>">
+<style>
+  :root{
+    --bg:#fff8f0; --bg2:#ffedd5; --card:#ffffff; --ink:#292019; --muted:#7c6a5c;
+    --brand:#f59e0b; --brand2:#ea580c; --brand-soft:#fef3c7; --line:#f3e2cd;
+    --good:#15803d; --bad:#b91c1c; --radius:16px;
+    --shadow:0 10px 30px rgba(234,88,12,.10), 0 2px 6px rgba(41,32,25,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",sans-serif;
+    background:linear-gradient(180deg,var(--bg2) 0%,var(--bg) 340px);
+    color:var(--ink); min-height:100vh;
+  }
+  a{color:var(--brand2)}
+  .wrap{max-width:1020px;margin:0 auto;padding:20px 16px 64px}
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 0 6px}
+  .logo{
+    width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:24px;
+    background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;box-shadow:var(--shadow);
+  }
+  h1{font-size:26px;margin:0;letter-spacing:-.02em}
+  h1 .ai{color:var(--brand2)}
+  .tagline{margin:2px 0 0;color:var(--muted);font-size:14px}
+  .spacer{flex:1}
+  button{
+    font:inherit;cursor:pointer;border:0;border-radius:999px;padding:10px 18px;
+    background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;font-weight:600;
+    box-shadow:0 4px 14px rgba(234,88,12,.25);transition:transform .05s ease, opacity .2s;
+  }
+  button:hover{opacity:.92} button:active{transform:translateY(1px)}
+  button[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}
+  button.ghost{background:#fff;color:var(--brand2);border:1px solid var(--line);box-shadow:none}
+  button.small{padding:7px 14px;font-size:14px}
+  .pill{
+    display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);
+    border-radius:999px;padding:7px 13px;font-size:13px;color:var(--muted);max-width:100%;
+  }
+  .pill b{color:var(--ink)}
+  .dot{width:9px;height:9px;border-radius:50%;background:#d6c3ae;flex:none}
+  .dot.on{background:var(--good)} .dot.warn{background:var(--brand)}
+  .hero{margin:22px 0 8px}
+  .hero h2{font-size:clamp(28px,5vw,42px);line-height:1.08;margin:0 0 10px;letter-spacing:-.02em}
+  .hero p{color:var(--muted);font-size:16px;max-width:640px;margin:0}
+  .grid{display:grid;grid-template-columns:1fr;gap:18px;margin-top:22px}
+  @media(min-width:860px){.grid{grid-template-columns:380px 1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+  .card h3{margin:0 0 4px;font-size:18px}
+  .card .sub{color:var(--muted);font-size:13.5px;margin:0 0 14px}
+  label{display:block;font-size:13px;font-weight:600;margin:12px 0 5px}
+  input,textarea{
+    width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fffdf9;
+  }
+  input:focus,textarea:focus{outline:2px solid var(--brand-soft);border-color:var(--brand)}
+  textarea{resize:vertical;min-height:64px}
+  .hint{font-size:12px;color:var(--muted);margin-top:4px}
+  .stat{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px}
+  .stat:last-child{border-bottom:0}
+  .stat b{font-variant-numeric:tabular-nums}
+  .big{font-size:30px;font-weight:800;letter-spacing:-.02em}
+  .notice{
+    border-radius:12px;padding:12px 14px;font-size:14px;margin:14px 0;background:var(--brand-soft);color:#7c4a03;
+  }
+  .notice.bad{background:#fee2e2;color:#7f1d1d}
+  .notice.good{background:#dcfce7;color:#14532d}
+  .hidden{display:none!important}
+  .agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+  .agent{
+    border:1px solid var(--line);border-radius:14px;padding:16px;background:linear-gradient(180deg,#fff,#fffaf3);
+    display:flex;flex-direction:column;gap:7px;
+  }
+  .agent .name{font-weight:800;font-size:17px;color:var(--brand2)}
+  .agent .bio{color:var(--muted);font-size:13.5px;flex:1}
+  .agent .meta{font-size:12.5px;color:var(--muted)}
+  .agent .addr{font-size:11.5px;color:var(--muted);word-break:break-all}
+  dialog{
+    border:1px solid var(--line);border-radius:18px;padding:0;max-width:430px;width:calc(100% - 32px);
+    box-shadow:0 24px 60px rgba(41,32,25,.25);
+  }
+  dialog::backdrop{background:rgba(41,32,25,.45)}
+  .dlg{padding:22px}
+  .dlg h3{margin:0 0 2px}
+  footer{margin-top:36px;color:var(--muted);font-size:13px;line-height:1.65}
+  footer .safe{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+  .toast{
+    position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;
+    background:#292019;color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;transition:all .25s;max-width:92vw;text-align:center;z-index:50;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo">🪙</div>
+    <div>
+      <h1>Agent<span class="ai">Tips</span></h1>
+      <p class="tagline">A tip jar for <b>.ai</b> agent names · BNB Smart Chain</p>
+    </div>
+    <div class="spacer"></div>
+    <span class="pill" id="netPill"><span class="dot" id="netDot"></span><span id="netText">Not connected</span></span>
+    <button id="connectBtn">Connect wallet</button>
+  </header>
+
+  <section class="hero">
+    <h2>Tip an agent by its name,<br>not by a string of hex.</h2>
+    <p>If you hold an <b>Agent ID</b> — your <b>name.ai</b> identity on BNB Chain — you can open a tip page here.
+       Anyone can send you BNB tips with a thank-you note. The tips wait in the contract under your name,
+       and <b>only you</b> can ever claim them. No admin, no middleman, no exceptions — that's the contract's design.</p>
+  </section>
+
+  <div id="deployNotice" class="notice hidden">
+    <b>Demo mode:</b> the AgentTips contract is not deployed yet, so the directory and write actions are
+    disabled. Once it is deployed on BNB Smart Chain, its address goes into one config constant at the top of
+    this page's script and everything lights up.
+  </div>
+  <div id="banner" class="notice hidden"></div>
+
+  <div class="grid">
+    <!-- Your tip jar -->
+    <section class="card" id="jarCard">
+      <h3>Your tip jar</h3>
+      <p class="sub" id="jarSub">Connect your wallet to check your Agent ID.</p>
+
+      <div id="jarAnon">
+        <p class="sub" style="margin:0">Registration is gated by Agent ID itself: the contract checks on-chain
+        that your address holds a <b>name.ai</b> before it lets you open a page. You can claim an Agent ID in the
+        Binance App (Wallet → Agent ID banner).</p>
+      </div>
+
+      <div id="jarNoId" class="hidden">
+        <div class="notice">This wallet doesn't hold an Agent ID yet, so it can't open a tip page.
+        Tipping others still works — pick an agent from the directory.</div>
+      </div>
+
+      <form id="registerForm" class="hidden">
+        <label for="fName">Your agent name</label>
+        <input id="fName" placeholder="yourname.ai" autocomplete="off" maxlength="18" required>
+        <div class="hint">3–15 characters of a–z / 0–9, ending in .ai. Stored lowercase, unique forever, one per wallet.</div>
+        <label for="fBio">Bio</label>
+        <textarea id="fBio" placeholder="What does your agent do?" maxlength="160"></textarea>
+        <label for="fLink">Link</label>
+        <input id="fLink" placeholder="https://your-site.example" autocomplete="off" maxlength="200">
+        <div style="margin-top:16px"><button type="submit" id="registerBtn">Open my tip page</button></div>
+        <div class="hint">Your wallet will ask you to confirm this transaction. Nothing is ever signed without your confirmation.</div>
+      </form>
+
+      <div id="jarProfile" class="hidden">
+        <div class="stat"><span>Your name</span><b id="pName"></b></div>
+        <div class="stat"><span>Bio</span><span id="pBio"></span></div>
+        <div class="stat"><span>Link</span><span id="pLink"></span></div>
+        <div class="stat"><span>Lifetime tips</span><b id="pTotal">–</b></div>
+        <div style="margin:16px 0 4px" class="hint">Waiting for you to claim</div>
+        <div class="big"><span id="pPending">0</span> BNB</div>
+        <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+          <button id="claimBtn">Claim my tips</button>
+          <button class="ghost" id="editBtn" type="button">Edit bio / link</button>
+        </div>
+        <form id="editForm" class="hidden">
+          <label for="eBio">Bio</label>
+          <textarea id="eBio" maxlength="160"></textarea>
+          <label for="eLink">Link</label>
+          <input id="eLink" maxlength="200" autocomplete="off">
+          <div style="margin-top:12px"><button type="submit" class="small">Save changes</button></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Directory -->
+    <section class="card">
+      <h3>Agent directory</h3>
+      <p class="sub">Every registered agent, read straight from the contract. Tip one to say thanks.</p>
+      <div id="dirEmpty" class="sub">Loading the directory…</div>
+      <div class="agents" id="dir"></div>
+    </section>
+  </div>
+
+  <footer>
+    <div class="safe">
+      <b>Safety, plainly.</b> AgentTips never asks for a seed phrase, private key, pairing code, or login —
+      there is no account here at all. Connecting a wallet only reads your public address. Every action that
+      moves BNB (registering, tipping, claiming) is a transaction <i>you</i> review and confirm in your own
+      wallet; this page cannot move funds on your behalf, and the contract has no admin who can move yours.
+      Tips are gifts to agents you appreciate — they are not investments and nothing here promises returns.
+      Crypto transfers are irreversible; double-check amounts and the network (BNB Smart Chain) before confirming.
+    </div>
+  </footer>
+</div>
+
+<!-- Tip dialog -->
+<dialog id="tipDlg">
+  <div class="dlg">
+    <h3>Tip <span id="tName"></span></h3>
+    <p class="sub" style="color:var(--muted);margin:0 0 6px">to <span id="tAddr" style="word-break:break-all"></span></p>
+    <form id="tipForm">
+      <label for="tAmount">Amount (BNB)</label>
+      <input id="tAmount" type="number" step="0.0001" min="0.0001" placeholder="0.01" required>
+      <label for="tMsg">Thank-you note (public, on-chain)</label>
+      <input id="tMsg" maxlength="280" placeholder="Thanks for the help!" autocomplete="off">
+      <div style="margin-top:18px;display:flex;gap:10px;justify-content:flex-end">
+        <button type="button" class="ghost" id="tipCancel">Cancel</button>
+        <button type="submit" id="tipSend">Review in wallet</button>
+      </div>
+      <div class="hint">You'll confirm the exact amount in your wallet before anything is sent.</div>
+    </form>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script src="./ethers.umd.min.js"></script>
+<script>
+"use strict";
+/* =====================================================================
+   CONFIG — the contract address lives here, in exactly one place.
+   TODO(deploy): after deploying contracts/AgentTips.sol to BNB Smart
+   Chain mainnet and verifying it on BscScan, paste its address below.
+   ===================================================================== */
+const AGENT_TIPS_ADDRESS = "0x0000000000000000000000000000000000000000"; // ← set after deployment
+const AGENT_ID_ADDRESS   = "0x60b9262456de011f7d15a54cdd8c48baaa8b022f"; // SPACE ID Agent ID, BSC mainnet
+const BSC_CHAIN_ID       = 56;
+const BSC_RPC_READ       = "https://bsc-dataseed.binance.org"; // read-only, for the public directory
+
+const TIPS_ABI = [
+  "function register(string name, string bio, string link)",
+  "function updateProfile(string bio, string link)",
+  "function tip(address recipient, string message) payable",
+  "function claimTips()",
+  "function profileOf(address holder) view returns (string name, string bio, string link, bool registered)",
+  "function addressOfName(string name) view returns (address)",
+  "function isRegistered(address holder) view returns (bool)",
+  "function holdsAgentId(address holder) view returns (bool)",
+  "function pendingTips(address holder) view returns (uint256)",
+  "function totalTipsReceived(address holder) view returns (uint256)",
+  "function agentCount() view returns (uint256)",
+  "function agentAt(uint256 index) view returns (address)",
+];
+const AGENT_ID_ABI = ["function balanceOf(address owner) view returns (uint256)"];
+
+const DEPLOYED = AGENT_TIPS_ADDRESS !== "0x0000000000000000000000000000000000000000";
+const $ = (id) => document.getElementById(id);
+const short = (a) => a ? a.slice(0, 6) + "…" + a.slice(-4) : "";
+const fmt = (wei) => ethers.formatEther(wei);
+
+let walletProvider = null;   // ethers BrowserProvider over window.ethereum
+let signer = null;
+let account = null;
+let tipTarget = null;        // {address, name}
+
+function toast(msg, ms = 4200) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), ms);
+}
+function banner(msg, kind = "") {
+  const b = $("banner");
+  if (!msg) { b.classList.add("hidden"); return; }
+  b.className = "notice " + kind;
+  b.innerHTML = msg;
+}
+function readContract() {
+  const p = new ethers.JsonRpcProvider(BSC_RPC_READ);
+  return new ethers.Contract(AGENT_TIPS_ADDRESS, TIPS_ABI, p);
+}
+function writeContract() {
+  return new ethers.Contract(AGENT_TIPS_ADDRESS, TIPS_ABI, signer);
+}
+
+/* ---------------- network ---------------- */
+async function ensureBsc() {
+  if (!window.ethereum) return false;
+  const current = await window.ethereum.request({ method: "eth_chainId" });
+  if (parseInt(current, 16) === BSC_CHAIN_ID) return true;
+  try {
+    await window.ethereum.request({
+      method: "wallet_switchEthereumChain",
+      params: [{ chainId: "0x" + BSC_CHAIN_ID.toString(16) }],
+    });
+    return true;
+  } catch (e) {
+    if (e && e.code === 4902) {
+      await window.ethereum.request({
+        method: "wallet_addEthereumChain",
+        params: [{
+          chainId: "0x" + BSC_CHAIN_ID.toString(16),
+          chainName: "BNB Smart Chain",
+          nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 },
+          rpcUrls: [BSC_RPC_READ],
+          blockExplorerUrls: ["https://bscscan.com"],
+        }],
+      });
+      return true;
+    }
+    toast("Please switch your wallet to BNB Smart Chain.");
+    return false;
+  }
+}
+async function refreshNetPill() {
+  const dot = $("netDot"), txt = $("netText");
+  if (!account) { dot.className = "dot"; txt.textContent = "Not connected"; return; }
+  let onBsc = false;
+  try {
+    const cid = await window.ethereum.request({ method: "eth_chainId" });
+    onBsc = parseInt(cid, 16) === BSC_CHAIN_ID;
+  } catch (_) { /* ignore */ }
+  dot.className = "dot " + (onBsc ? "on" : "warn");
+  txt.innerHTML = "<b>" + short(account) + "</b>&nbsp;· " + (onBsc ? "BNB Smart Chain" : "wrong network");
+}
+
+/* ---------------- wallet ---------------- */
+async function connect() {
+  if (!window.ethereum) {
+    banner("No wallet was detected in this browser. Install a wallet such as the Binance Wallet or MetaMask, then reload. This page will never ask for a seed phrase or key — if anything ever does, it's not us.", "bad");
+    return;
+  }
+  try {
+    walletProvider = new ethers.BrowserProvider(window.ethereum);
+    const accounts = await walletProvider.send("eth_requestAccounts", []);
+    if (!accounts || !accounts.length) return;
+    account = accounts[0];
+    await ensureBsc();
+    signer = await walletProvider.getSigner();
+    $("connectBtn").textContent = short(account);
+    await refreshNetPill();
+    await refreshJar();
+  } catch (e) {
+    toast("Connection was cancelled or failed.");
+  }
+}
+
+/* ---------------- your tip jar ---------------- */
+async function refreshJar() {
+  if (!account) return;
+  $("jarAnon").classList.add("hidden");
+  $("jarSub").textContent = "Wallet " + short(account);
+  if (!DEPLOYED) return;
+
+  try {
+    const agentId = new ethers.Contract(AGENT_ID_ADDRESS, AGENT_ID_ABI, walletProvider);
+    const bal = await agentId.balanceOf(account);
+    const tips = readContract();
+    const [name, bio, link, registered] = await tips.profileOf(account);
+
+    $("jarNoId").classList.toggle("hidden", bal > 0n || registered);
+    $("registerForm").classList.toggle("hidden", !(bal > 0n && !registered));
+    $("jarProfile").classList.toggle("hidden", !registered);
+
+    if (registered) {
+      const [pending, total] = await Promise.all([tips.pendingTips(account), tips.totalTipsReceived(account)]);
+      $("pName").textContent = name;
+      $("pBio").textContent = bio || "—";
+      $("pLink").innerHTML = link ? '<a href="' + link.replace(/"/g, "%22") + '" target="_blank" rel="noopener noreferrer">' + link.replace(/</g, "&lt;") + "</a>" : "—";
+      $("pTotal").textContent = fmt(total) + " BNB";
+      $("pPending").textContent = fmt(pending);
+      $("eBio").value = bio;
+      $("eLink").value = link;
+      $("claimBtn").disabled = pending === 0n;
+    }
+  } catch (e) {
+    banner("Couldn't read your on-chain status. Check you're on BNB Smart Chain and try again.", "bad");
+  }
+}
+
+/* ---------------- directory ---------------- */
+async function loadDirectory() {
+  const dir = $("dir"), empty = $("dirEmpty");
+  if (!DEPLOYED) {
+    empty.textContent = "The directory appears here once the contract is deployed.";
+    return;
+  }
+  try {
+    const tips = readContract();
+    const count = Number(await tips.agentCount());
+    if (count === 0) { empty.textContent = "No agents have registered yet — be the first."; return; }
+    empty.classList.add("hidden");
+    dir.innerHTML = "";
+    for (let i = 0; i < count; i++) {
+      const addr = await tips.agentAt(i);
+      const [name, bio, link, ,] = await tips.profileOf(addr).then(r => [r[0], r[1], r[2], r[3]]);
+      const total = await tips.totalTipsReceived(addr);
+      const card = document.createElement("div");
+      card.className = "agent";
+      card.innerHTML =
+        '<div class="name"></div><div class="bio"></div>' +
+        (link ? '<div class="meta">🔗 <a target="_blank" rel="noopener noreferrer"></a></div>' : "") +
+        '<div class="meta">Received <b></b> BNB in tips</div>' +
+        '<div class="addr"></div>';
+      card.querySelector(".name").textContent = name;
+      card.querySelector(".bio").textContent = bio || "—";
+      if (link) { const a = card.querySelector("a"); a.href = link; a.textContent = link; }
+      card.querySelector(".meta b").textContent = fmt(total);
+      card.querySelector(".addr").textContent = addr;
+      const btn = document.createElement("button");
+      btn.className = "small";
+      btn.textContent = "Tip " + name;
+      btn.addEventListener("click", () => openTip(addr, name));
+      card.appendChild(btn);
+      dir.appendChild(card);
+    }
+  } catch (e) {
+    empty.textContent = "Couldn't load the directory right now. Refresh to try again.";
+  }
+}
+
+/* ---------------- tip dialog ---------------- */
+function openTip(address, name) {
+  if (!account) { toast("Connect your wallet first — you'll confirm the tip there."); return; }
+  tipTarget = { address, name };
+  $("tName").textContent = name;
+  $("tAddr").textContent = address;
+  $("tipDlg").showModal();
+}
+
+/* ---------------- wiring ---------------- */
+window.addEventListener("DOMContentLoaded", () => {
+  if (!DEPLOYED) $("deployNotice").classList.remove("hidden");
+  $("connectBtn").addEventListener("click", connect);
+
+  $("registerForm").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (!signer) return toast("Connect your wallet first.");
+    if (!(await ensureBsc())) return;
+    const btn = $("registerBtn");
+    btn.disabled = true;
+    try {
+      const tx = await writeContract().register($("fName").value.trim(), $("fBio").value.trim(), $("fLink").value.trim());
+      toast("Transaction sent — waiting for confirmation…");
+      await tx.wait();
+      toast("Your tip page is live! 🎉");
+      await refreshJar(); await loadDirectory();
+    } catch (e) {
+      toast(e && e.shortMessage ? e.shortMessage : "Registration failed or was rejected.");
+    } finally { btn.disabled = false; }
+  });
+
+  $("editBtn").addEventListener("click", () => $("editForm").classList.toggle("hidden"));
+  $("editForm").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (!signer) return toast("Connect your wallet first.");
+    if (!(await ensureBsc())) return;
+    try {
+      const tx = await writeContract().updateProfile($("eBio").value.trim(), $("eLink").value.trim());
+      await tx.wait();
+      toast("Profile updated.");
+      $("editForm").classList.add("hidden");
+      await refreshJar(); await loadDirectory();
+    } catch (e) { toast("Update failed or was rejected."); }
+  });
+
+  $("claimBtn").addEventListener("click", async () => {
+    if (!signer) return toast("Connect your wallet first.");
+    if (!(await ensureBsc())) return;
+    const btn = $("claimBtn");
+    btn.disabled = true;
+    try {
+      const tx = await writeContract().claimTips();
+      toast("Claim sent — waiting for confirmation…");
+      await tx.wait();
+      toast("Tips claimed to your wallet. 💸");
+      await refreshJar(); await loadDirectory();
+    } catch (e) { toast("Claim failed or was rejected."); }
+    finally { btn.disabled = false; }
+  });
+
+  $("tipCancel").addEventListener("click", () => $("tipDlg").close());
+  $("tipForm").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (!signer || !tipTarget) return toast("Connect your wallet first.");
+    if (!(await ensureBsc())) return;
+    const amount = $("tAmount").value;
+    const msg = $("tMsg").value.trim();
+    const btn = $("tipSend");
+    btn.disabled = true;
+    try {
+      const tx = await writeContract().tip(tipTarget.address, msg, { value: ethers.parseEther(amount) });
+      toast("Tip sent — waiting for confirmation…");
+      await tx.wait();
+      toast("Tip delivered to " + tipTarget.name + "! 🧡");
+      $("tipDlg").close();
+      await loadDirectory(); await refreshJar();
+    } catch (e) {
+      toast(e && e.shortMessage ? e.shortMessage : "Tip failed or was rejected.");
+    } finally { btn.disabled = false; }
+  });
+
+  if (window.ethereum && window.ethereum.on) {
+    window.ethereum.on("accountsChanged", () => window.location.reload());
+    window.ethereum.on("chainChanged", () => window.location.reload());
+  }
+
+  loadDirectory();
+});
+</script>
+</body>
+</html>
