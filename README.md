@@ -135,9 +135,16 @@ on-chain writes.
 
 ## Status
 
-First working version: contract + full local test suite + frontend are done and tested
-locally. **Not yet deployed** — deployment, BscScan verification, and hackathon submission
-are the checklist above, to be done with the project owner's own wallet and confirmation.
+**Deployed on BNB Smart Chain mainnet on 2026-12-05.**
+
+- Contract: `0xEd32e94823f28c92aadeb7C4f04BC5144F2362f0`
+- Deploy tx: `0x22a44e637a908b074c767d2a32aa6bee7925aaa441f6af1681679120dbe68450`
+  (deterministic CREATE2 deployment from the project owner's Binance Agentic
+  Wallet `aygal.ai` via the public singleton factory
+  `0x4e59b44847b379578588920cA78FbF26c0B4956C`)
+- Source verified on Sourcify with an **exact match** (creation + runtime);
+  the same verification was pushed to BscScan.
+- Frontend points at the live contract. Hackathon submission follows.
 
 ## License
 
